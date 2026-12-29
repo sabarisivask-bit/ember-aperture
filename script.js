@@ -52,7 +52,7 @@ const btnRingOpen = document.getElementById("btnRingOpen");
 const settingGlow = document.getElementById("settingGlow");
 
 // 2 to 5 hexagonal aperture rings across Levels 1–5
-const LEVEL_RING_COUNTS = [2, 3, 4, 4, 5];
+const LEVEL_RING_COUNTS = [2, 3, 3, 4, 5];
 // Target aperture opening (0–1) where shapes snap into one solid sharp silhouette
 const LEVEL_TARGET_OPENINGS = [0.55, 0.35, 0.72, 0.42, 0.65];
 
@@ -87,6 +87,10 @@ let comboBonusTotal = 0;
 let timeBonusTotal = 0;
 let hasWon = false;
 let resultsDelayTimer = 0;
+
+// Level 3 charcoal hazard state
+let charcoalPiece = null;
+let charcoalSpawnTimer = 0;
 
 let ringTargets = [];
 let ringOpenings = [];
@@ -157,6 +161,10 @@ function selectNextUncapturedRing() {
     const candidate = (activeRingIndex + step) % count;
     if (!capturedRings[candidate]) {
       activeRingIndex = candidate;
+      // Switching rings avoids any falling charcoal piece
+      if (charcoalPiece && charcoalPiece.ringIndex !== activeRingIndex) {
+        charcoalPiece = null;
+      }
       return candidate;
     }
   }
@@ -334,9 +342,21 @@ window.addEventListener("keyup", (event) => {
   if (key === "s") keysPressed.s = false;
 });
 
-// Mouse drag and wheel support on canvas
+// Mouse drag and wheel support on canvas (also click charcoal on Level 3)
 canvas.addEventListener("mousedown", (event) => {
   if (currentScreen !== "play") return;
+  if (charcoalPiece) {
+    const rect = canvas.getBoundingClientRect();
+    const mx = event.clientX - rect.left;
+    const my = event.clientY - rect.top;
+    const dist = Math.hypot(mx - charcoalPiece.x, my - charcoalPiece.y);
+    if (dist <= charcoalPiece.radius + 12) {
+      charcoalPiece = null;
+      charcoalSpawnTimer = 2.6;
+      setCaptureMessage("Charcoal dodged");
+      return;
+    }
+  }
   isDraggingCanvas = true;
   lastPointerX = event.clientX;
 });
@@ -375,6 +395,7 @@ function showScreen(name) {
 }
 
 function getLevelDuration(level) {
+  if (level === 3) return 75;
   const ringCount = getRingCountForLevel(level);
   const extraRings = Math.max(0, ringCount - 2);
   return BASE_TIME_SECONDS + extraRings * 10;
@@ -404,6 +425,8 @@ function resetLevelState(level) {
   timeBonusTotal = 0;
   hasWon = false;
   resultsDelayTimer = 0;
+  charcoalPiece = null;
+  charcoalSpawnTimer = 2.2;
   feedbackTimer = 0;
   keysPressed.a = false;
   keysPressed.d = false;
@@ -492,6 +515,41 @@ function update(dt) {
         return;
       }
       updateTimerUI();
+    }
+
+    // Level 3 charcoal hazard: drops one piece above the selected ring
+    if (currentLevel === 3) {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      if (!charcoalPiece) {
+        charcoalSpawnTimer -= dt;
+        if (charcoalSpawnTimer <= 0) {
+          charcoalPiece = {
+            x: cx,
+            y: Math.max(70, cy - getRingSize() * 0.78),
+            vy: 85,
+            radius: 14,
+            ringIndex: activeRingIndex,
+          };
+        }
+      } else {
+        charcoalPiece.y += charcoalPiece.vy * dt;
+        if (charcoalPiece.y >= cy) {
+          // Hit removes 4 seconds and blurs the ring
+          timeRemaining = Math.max(0, timeRemaining - 4);
+          const nudge = ringOpenings[activeRingIndex] > 0.5 ? -0.18 : 0.18;
+          setApertureOpening(ringOpenings[activeRingIndex] + nudge);
+          setCaptureMessage("Hit by charcoal");
+          charcoalPiece = null;
+          charcoalSpawnTimer = 2.8;
+          updateTimerUI();
+          if (timeRemaining <= 0) {
+            isLightOut = true;
+            showScreen("lightDied");
+            return;
+          }
+        }
+      }
     }
 
     const adjustSpeed = 0.65;
@@ -776,6 +834,23 @@ function render() {
   drawForgeToolWithFocus(drawAnvilShape, cx - toolSpacing, toolsY, toolSize, focusError);
   drawForgeToolWithFocus(drawHammerShape, cx, toolsY, toolSize, focusError);
   drawForgeToolWithFocus(drawTongsShape, cx + toolSpacing, toolsY, toolSize, focusError);
+
+  // Draw falling charcoal piece on Level 3
+  if (currentScreen === "play" && currentLevel === 3 && charcoalPiece) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(charcoalPiece.x, charcoalPiece.y, charcoalPiece.radius, 0, Math.PI * 2);
+    ctx.fillStyle = "#1a121f";
+    ctx.fill();
+    ctx.strokeStyle = THEME.orange;
+    ctx.lineWidth = 2;
+    if (glowEnabled) {
+      ctx.shadowColor = THEME.orange;
+      ctx.shadowBlur = 12;
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 
 function gameLoop(timestamp) {
