@@ -31,7 +31,10 @@ const screens = {
 
 const hudLevelLabel = document.getElementById("hudLevelLabel");
 const apertureSlider = document.getElementById("apertureSlider");
-const apertureValue = document.getElementById("apertureValue");
+const apertureStatus = document.getElementById("apertureStatus");
+const focusStatus = document.getElementById("focusStatus");
+const btnRingClose = document.getElementById("btnRingClose");
+const btnRingOpen = document.getElementById("btnRingOpen");
 const settingGlow = document.getElementById("settingGlow");
 
 // 2 to 5 hexagonal aperture rings across Levels 1–5
@@ -41,6 +44,11 @@ const LEVEL_TARGET_OPENINGS = [0.55, 0.35, 0.72, 0.42, 0.65];
 
 let apertureOpening = 0.55; // 0 = closed, 1 = wide open
 let apertureTime = 0;
+
+// Input state for A/D keys and mouse drag
+const keysPressed = { a: false, d: false };
+let isDraggingCanvas = false;
+let lastPointerX = 0;
 
 function getRingCountForLevel(level) {
   const index = Math.max(0, Math.min(LEVEL_RING_COUNTS.length - 1, level - 1));
@@ -52,15 +60,37 @@ function getTargetOpeningForLevel(level) {
   return LEVEL_TARGET_OPENINGS[index];
 }
 
+function getOpeningStatusLabel(opening) {
+  if (opening < 0.2) return "Closed";
+  if (opening < 0.4) return "Narrow";
+  if (opening < 0.65) return "Balanced";
+  if (opening < 0.85) return "Wide";
+  return "Open";
+}
+
+function getFocusStatusLabel(focusError) {
+  if (focusError < 0.04) return "Sharp";
+  if (focusError < 0.14) return "Near Focus";
+  return "Out of Focus";
+}
+
+function updateStatusLabels() {
+  if (apertureStatus) {
+    apertureStatus.textContent = getOpeningStatusLabel(apertureOpening);
+  }
+  if (focusStatus) {
+    const focusError = Math.abs(apertureOpening - getTargetOpeningForLevel(currentLevel));
+    focusStatus.textContent = getFocusStatusLabel(focusError);
+  }
+}
+
 function setApertureOpening(value) {
   apertureOpening = Math.max(0, Math.min(1, value));
   const pct = Math.round(apertureOpening * 100);
   if (apertureSlider && Number(apertureSlider.value) !== pct) {
     apertureSlider.value = String(pct);
   }
-  if (apertureValue) {
-    apertureValue.textContent = `${pct}%`;
-  }
+  updateStatusLabels();
 }
 
 if (apertureSlider) {
@@ -68,6 +98,62 @@ if (apertureSlider) {
     setApertureOpening(Number(event.target.value) / 100);
   });
 }
+
+if (btnRingClose) {
+  btnRingClose.addEventListener("click", () => {
+    setApertureOpening(apertureOpening - 0.05);
+  });
+}
+
+if (btnRingOpen) {
+  btnRingOpen.addEventListener("click", () => {
+    setApertureOpening(apertureOpening + 0.05);
+  });
+}
+
+// Keyboard A/D support
+window.addEventListener("keydown", (event) => {
+  const key = event.key.toLowerCase();
+  if (key === "a") keysPressed.a = true;
+  if (key === "d") keysPressed.d = true;
+});
+
+window.addEventListener("keyup", (event) => {
+  const key = event.key.toLowerCase();
+  if (key === "a") keysPressed.a = false;
+  if (key === "d") keysPressed.d = false;
+});
+
+// Mouse drag and wheel support on canvas
+canvas.addEventListener("mousedown", (event) => {
+  if (currentScreen !== "play") return;
+  isDraggingCanvas = true;
+  lastPointerX = event.clientX;
+});
+
+window.addEventListener("mousemove", (event) => {
+  if (!isDraggingCanvas || currentScreen !== "play") return;
+  const dx = event.clientX - lastPointerX;
+  lastPointerX = event.clientX;
+  setApertureOpening(apertureOpening + dx * 0.004);
+});
+
+window.addEventListener("mouseup", () => {
+  isDraggingCanvas = false;
+});
+
+canvas.addEventListener(
+  "wheel",
+  (event) => {
+    if (currentScreen !== "play") return;
+    event.preventDefault();
+    const delta = event.deltaY < 0 ? 0.04 : -0.04;
+    setApertureOpening(apertureOpening + delta);
+  },
+  { passive: false }
+);
+
+updateStatusLabels();
 
 function showScreen(name) {
   currentScreen = name;
@@ -83,6 +169,7 @@ function startLevel(level) {
   if (hudLevelLabel) {
     hudLevelLabel.textContent = `Level ${currentLevel}`;
   }
+  updateStatusLabels();
   showScreen("play");
 }
 
@@ -107,6 +194,15 @@ let lastTime = 0;
 
 function update(dt) {
   apertureTime += dt;
+
+  if (currentScreen === "play") {
+    const adjustSpeed = 0.65;
+    if (keysPressed.a && !keysPressed.d) {
+      setApertureOpening(apertureOpening - adjustSpeed * dt);
+    } else if (keysPressed.d && !keysPressed.a) {
+      setApertureOpening(apertureOpening + adjustSpeed * dt);
+    }
+  }
 }
 
 function traceHexagon(cx, cy, radius, rotation) {
