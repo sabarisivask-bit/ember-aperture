@@ -89,6 +89,7 @@ let hasWon = false;
 let resultsDelayTimer = 0;
 
 let ringTargets = [];
+let ringOpenings = [];
 let capturedRings = [];
 let activeRingIndex = 0;
 let apertureOpening = 0.55; // 0 = closed, 1 = wide open
@@ -114,13 +115,16 @@ function getRingCountForLevel(level) {
 function generateRingTargets(level) {
   const count = getRingCountForLevel(level);
   ringTargets = [];
+  ringOpenings = [];
   capturedRings = [];
   for (let i = 0; i < count; i += 1) {
     const rand = TARGET_MIN + Math.random() * (TARGET_MAX - TARGET_MIN);
     ringTargets.push(rand);
+    ringOpenings.push(0.55);
     capturedRings.push(false);
   }
   activeRingIndex = 0;
+  apertureOpening = 0.55;
 }
 
 function getTargetOpeningForLevel(level) {
@@ -254,7 +258,27 @@ function updateStatusLabels() {
 }
 
 function setApertureOpening(value) {
-  apertureOpening = Math.max(0, Math.min(1, value));
+  const clamped = Math.max(0, Math.min(1, value));
+  const prev = ringOpenings.length > 0 && activeRingIndex < ringOpenings.length
+    ? ringOpenings[activeRingIndex]
+    : apertureOpening;
+  const delta = clamped - prev;
+
+  apertureOpening = clamped;
+  if (ringOpenings.length > 0 && activeRingIndex < ringOpenings.length) {
+    if (!capturedRings[activeRingIndex]) {
+      ringOpenings[activeRingIndex] = clamped;
+    }
+
+    // Level 2: adjusting a ring also moves the ring on its right (captured rings remain fixed)
+    if (currentLevel === 2 && ringOpenings.length > 1 && delta !== 0) {
+      const rightIndex = (activeRingIndex + 1) % ringOpenings.length;
+      if (!capturedRings[rightIndex]) {
+        ringOpenings[rightIndex] = Math.max(0, Math.min(1, ringOpenings[rightIndex] + delta * 0.5));
+      }
+    }
+  }
+
   const pct = Math.round(apertureOpening * 100);
   if (apertureSlider && Number(apertureSlider.value) !== pct) {
     apertureSlider.value = String(pct);
@@ -740,7 +764,8 @@ function render() {
     const outerRadius = maxOuterRadius - i * step;
     const direction = i % 2 === 0 ? 1 : -1;
     const rotation = apertureTime * 0.12 * direction + i * (Math.PI / 12);
-    const ringOpening = Math.max(0, Math.min(1, apertureOpening + (i - (ringCount - 1) / 2) * 0.04));
+    const baseOpening = ringOpenings[i] !== undefined ? ringOpenings[i] : apertureOpening;
+    const ringOpening = Math.max(0, Math.min(1, baseOpening));
     drawApertureRing(cx, cy, outerRadius, ringThickness, ringOpening, rotation, i, ringCount);
   }
 
