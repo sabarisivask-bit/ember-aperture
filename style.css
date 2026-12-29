@@ -150,6 +150,23 @@ body {
   gap: 10px;
 }
 
+.levels-grid .level-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.level-name {
+  font-weight: bold;
+  font-size: 0.95rem;
+}
+
+.level-best {
+  font-size: 0.8rem;
+  color: var(--forge-lavender);
+}
+
 .levels-grid .level-btn:last-child {
   grid-column: span 2;
 }

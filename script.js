@@ -51,8 +51,16 @@ const btnRingClose = document.getElementById("btnRingClose");
 const btnRingOpen = document.getElementById("btnRingOpen");
 const settingGlow = document.getElementById("settingGlow");
 
-// 2 to 5 hexagonal aperture rings across Levels 1–5
-const LEVEL_RING_COUNTS = [2, 3, 3, 4, 5];
+// 5 level settings driving both gameplay and dynamically generated level buttons
+const LEVEL_SETTINGS = [
+  { level: 1, name: "I. First Ember", rings: 2, duration: 60, pulseSpeed: 1.4, pulseWindow: 0.38 },
+  { level: 2, name: "II. Twin Latch", rings: 3, duration: 70, pulseSpeed: 1.8, pulseWindow: 0.19 },
+  { level: 3, name: "III. Falling Ash", rings: 3, duration: 75, pulseSpeed: 2.2, pulseWindow: 0.16 },
+  { level: 4, name: "IV. Iron Weave", rings: 4, duration: 90, pulseSpeed: 2.9, pulseWindow: 0.14 },
+  { level: 5, name: "V. Furnace Crown", rings: 5, duration: 110, pulseSpeed: 3.4, pulseWindow: 0.12 },
+];
+
+const LEVEL_RING_COUNTS = LEVEL_SETTINGS.map((s) => s.rings);
 // Target aperture opening (0–1) where shapes snap into one solid sharp silhouette
 const LEVEL_TARGET_OPENINGS = [0.55, 0.35, 0.72, 0.42, 0.65];
 
@@ -61,13 +69,40 @@ const TARGET_MIN = 0.25;
 const TARGET_MAX = 0.8;
 
 // Separate pulsing capture indicator speed (rad/s) and window (0–1) per level
-const LEVEL_PULSE_SETTINGS = [
-  { speed: 1.4, window: 0.38 }, // Level 1: wide beat window, no hazards
-  { speed: 1.8, window: 0.19 }, // Level 2
-  { speed: 2.2, window: 0.16 }, // Level 3
-  { speed: 2.9, window: 0.14 }, // Level 4: faster beat, fair window
-  { speed: 3.4, window: 0.12 }, // Level 5: fastest beat
-];
+const LEVEL_PULSE_SETTINGS = LEVEL_SETTINGS.map((s) => ({
+  speed: s.pulseSpeed,
+  window: s.pulseWindow,
+}));
+
+const BEST_SCORES_KEY = "emberApertureBestScores";
+let bestScores = loadBestScores();
+
+function loadBestScores() {
+  try {
+    const raw = localStorage.getItem(BEST_SCORES_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length === LEVEL_SETTINGS.length) {
+        return parsed.map((n) => (Number.isFinite(Number(n)) ? Number(n) : 0));
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return LEVEL_SETTINGS.map(() => 0);
+}
+
+function saveBestScore(level, newScore) {
+  const index = Math.max(0, Math.min(LEVEL_SETTINGS.length - 1, level - 1));
+  if (newScore > bestScores[index]) {
+    bestScores[index] = newScore;
+    try {
+      localStorage.setItem(BEST_SCORES_KEY, JSON.stringify(bestScores));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+}
 
 // Countdown timer: 60s base for 2 rings + 10s per ring above two
 const BASE_TIME_SECONDS = 60;
@@ -218,6 +253,7 @@ function attemptCapture() {
       hasWon = true;
       timeBonusTotal = Math.floor(Math.max(0, timeRemaining)) * TIME_BONUS_PER_SECOND;
       score += timeBonusTotal;
+      saveBestScore(currentLevel, score);
       if (currentLevel === LEVEL_RING_COUNTS.length) {
         gameCompleteDelayTimer = 1.0;
         setCaptureMessage("Game Complete");
@@ -464,8 +500,37 @@ function exitLevelToMenu() {
   showScreen("menu");
 }
 
+const levelsGrid = document.getElementById("levelsGrid");
+
+function renderLevelButtons() {
+  if (!levelsGrid) return;
+  levelsGrid.innerHTML = "";
+  LEVEL_SETTINGS.forEach((setting, index) => {
+    const btn = document.createElement("button");
+    btn.className = "forge-btn level-btn";
+    btn.type = "button";
+    btn.dataset.level = String(setting.level);
+
+    const nameEl = document.createElement("span");
+    nameEl.className = "level-name";
+    nameEl.textContent = setting.name;
+
+    const bestEl = document.createElement("span");
+    bestEl.className = "level-best";
+    bestEl.textContent = `Best: ${bestScores[index] || 0}`;
+
+    btn.appendChild(nameEl);
+    btn.appendChild(bestEl);
+    btn.addEventListener("click", () => startLevel(setting.level));
+    levelsGrid.appendChild(btn);
+  });
+}
+
 document.getElementById("btnPlay").addEventListener("click", () => startLevel(currentLevel));
-document.getElementById("btnLevels").addEventListener("click", () => showScreen("levels"));
+document.getElementById("btnLevels").addEventListener("click", () => {
+  renderLevelButtons();
+  showScreen("levels");
+});
 document.getElementById("btnHowToPlay").addEventListener("click", () => showScreen("howToPlay"));
 document.getElementById("btnSettings").addEventListener("click", () => showScreen("settings"));
 
@@ -484,12 +549,7 @@ if (btnNextLevel) {
 document.getElementById("btnResultsRetry").addEventListener("click", () => startLevel(currentLevel));
 document.getElementById("btnResultsMenu").addEventListener("click", exitLevelToMenu);
 
-document.querySelectorAll(".level-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const level = Number(btn.dataset.level) || 1;
-    startLevel(level);
-  });
-});
+renderLevelButtons();
 
 let lastTime = 0;
 
