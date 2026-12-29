@@ -36,6 +36,8 @@ const settingGlow = document.getElementById("settingGlow");
 
 // 2 to 5 hexagonal aperture rings across Levels 1–5
 const LEVEL_RING_COUNTS = [2, 3, 4, 4, 5];
+// Target aperture opening (0–1) where shapes snap into one solid sharp silhouette
+const LEVEL_TARGET_OPENINGS = [0.55, 0.35, 0.72, 0.42, 0.65];
 
 let apertureOpening = 0.55; // 0 = closed, 1 = wide open
 let apertureTime = 0;
@@ -43,6 +45,11 @@ let apertureTime = 0;
 function getRingCountForLevel(level) {
   const index = Math.max(0, Math.min(LEVEL_RING_COUNTS.length - 1, level - 1));
   return LEVEL_RING_COUNTS[index];
+}
+
+function getTargetOpeningForLevel(level) {
+  const index = Math.max(0, Math.min(LEVEL_TARGET_OPENINGS.length - 1, level - 1));
+  return LEVEL_TARGET_OPENINGS[index];
 }
 
 function setApertureOpening(value) {
@@ -219,6 +226,96 @@ function getRingSize() {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 200;
 }
 
+function drawAnvilShape(x, y, size) {
+  const s = size;
+  ctx.beginPath();
+  // Horn (left)
+  ctx.moveTo(x - s * 0.95, y - s * 0.18);
+  ctx.quadraticCurveTo(x - s * 0.55, y - s * 0.28, x - s * 0.35, y - s * 0.28);
+  // Top face
+  ctx.lineTo(x + s * 0.65, y - s * 0.28);
+  ctx.lineTo(x + s * 0.65, y - s * 0.08);
+  // Waist
+  ctx.lineTo(x + s * 0.32, y + s * 0.02);
+  ctx.lineTo(x + s * 0.28, y + s * 0.32);
+  // Base (right)
+  ctx.lineTo(x + s * 0.58, y + s * 0.52);
+  ctx.lineTo(x + s * 0.58, y + s * 0.64);
+  // Base bottom
+  ctx.lineTo(x - s * 0.58, y + s * 0.64);
+  ctx.lineTo(x - s * 0.58, y + s * 0.52);
+  // Base (left)
+  ctx.lineTo(x - s * 0.28, y + s * 0.32);
+  ctx.lineTo(x - s * 0.32, y + s * 0.02);
+  ctx.closePath();
+}
+
+function drawHammerShape(x, y, size) {
+  const s = size;
+  ctx.beginPath();
+  // Hammer head
+  ctx.rect(x - s * 0.55, y - s * 0.62, s * 1.1, s * 0.4);
+  // Handle
+  ctx.rect(x - s * 0.12, y - s * 0.22, s * 0.24, s * 0.92);
+  ctx.closePath();
+}
+
+function drawTongsShape(x, y, size) {
+  const s = size;
+  ctx.beginPath();
+  // Left jaw and handle
+  ctx.moveTo(x - s * 0.34, y - s * 0.66);
+  ctx.quadraticCurveTo(x - s * 0.52, y - s * 0.32, x - s * 0.12, y - s * 0.05);
+  ctx.lineTo(x + s * 0.36, y + s * 0.68);
+  ctx.lineTo(x + s * 0.2, y + s * 0.68);
+  ctx.lineTo(x - s * 0.04, y + s * 0.14);
+  ctx.lineTo(x - s * 0.28, y + s * 0.68);
+  ctx.lineTo(x - s * 0.44, y + s * 0.68);
+  ctx.lineTo(x + s * 0.04, y - s * 0.05);
+  // Right jaw
+  ctx.quadraticCurveTo(x + s * 0.44, y - s * 0.32, x + s * 0.26, y - s * 0.66);
+  ctx.lineTo(x + s * 0.14, y - s * 0.56);
+  ctx.quadraticCurveTo(x + s * 0.22, y - s * 0.3, x - s * 0.04, y - s * 0.12);
+  ctx.quadraticCurveTo(x - s * 0.3, y - s * 0.3, x - s * 0.22, y - s * 0.56);
+  ctx.closePath();
+}
+
+function drawForgeToolWithFocus(drawFn, x, y, size, focusError) {
+  const isSharp = focusError < 0.04;
+
+  ctx.save();
+  if (isSharp) {
+    // One solid crisp shape when sharp/in focus
+    ctx.filter = "none";
+    ctx.globalAlpha = 1;
+    drawFn(x, y, size);
+    ctx.fillStyle = THEME.cream;
+    ctx.fill();
+    ctx.strokeStyle = THEME.orange;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  } else {
+    // Blurry overlapping copies when out of focus
+    const spread = Math.min(26, focusError * 46);
+    const blurPx = Math.min(8, 1 + focusError * 12);
+    const offsets = [
+      { dx: -spread, dy: -spread * 0.25, alpha: 0.35, color: THEME.lavender },
+      { dx: spread, dy: spread * 0.25, alpha: 0.35, color: THEME.orange },
+      { dx: -spread * 0.35, dy: spread * 0.45, alpha: 0.3, color: THEME.cream },
+      { dx: spread * 0.35, dy: -spread * 0.45, alpha: 0.3, color: THEME.purple },
+    ];
+
+    ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+    offsets.forEach((copy) => {
+      ctx.globalAlpha = copy.alpha;
+      drawFn(x + copy.dx, y + copy.dy, size);
+      ctx.fillStyle = copy.color;
+      ctx.fill();
+    });
+  }
+  ctx.restore();
+}
+
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -226,6 +323,8 @@ function render() {
   const cy = canvas.height / 2;
   const ringSize = getRingSize();
   const ringCount = getRingCountForLevel(currentLevel);
+  const targetOpening = getTargetOpeningForLevel(currentLevel);
+  const focusError = Math.abs(apertureOpening - targetOpening);
   const maxOuterRadius = ringSize / 2;
   const minOuterRadius = maxOuterRadius * 0.35;
   const step = ringCount > 1 ? (maxOuterRadius - minOuterRadius) / (ringCount - 1) : 0;
@@ -253,6 +352,14 @@ function render() {
     const ringOpening = Math.max(0, Math.min(1, apertureOpening + (i - (ringCount - 1) / 2) * 0.04));
     drawApertureRing(cx, cy, outerRadius, ringThickness, ringOpening, rotation, i, ringCount);
   }
+
+  // Draw anvil, hammer, and tongs (blurry overlapping copies vs. one solid sharp shape)
+  const toolSize = Math.max(20, ringSize * 0.16);
+  const toolSpacing = ringSize * 0.34;
+  const toolsY = cy;
+  drawForgeToolWithFocus(drawAnvilShape, cx - toolSpacing, toolsY, toolSize, focusError);
+  drawForgeToolWithFocus(drawHammerShape, cx, toolsY, toolSize, focusError);
+  drawForgeToolWithFocus(drawTongsShape, cx + toolSpacing, toolsY, toolSize, focusError);
 }
 
 function gameLoop(timestamp) {
