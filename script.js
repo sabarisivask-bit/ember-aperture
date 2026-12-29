@@ -28,11 +28,20 @@ const screens = {
   howToPlay: document.getElementById("howToPlayScreen"),
   settings: document.getElementById("settingsScreen"),
   lightDied: document.getElementById("lightDiedScreen"),
+  results: document.getElementById("resultsScreen"),
 };
 
 const hudLevelLabel = document.getElementById("hudLevelLabel");
 const lightBarFill = document.getElementById("lightBarFill");
 const timerLabel = document.getElementById("timerLabel");
+const scoreLabel = document.getElementById("scoreLabel");
+const comboLabel = document.getElementById("comboLabel");
+const resCapturePoints = document.getElementById("resCapturePoints");
+const resComboBonus = document.getElementById("resComboBonus");
+const resTimeBonus = document.getElementById("resTimeBonus");
+const resTotalScore = document.getElementById("resTotalScore");
+const resMaxCombo = document.getElementById("resMaxCombo");
+const btnNextLevel = document.getElementById("btnNextLevel");
 const apertureSlider = document.getElementById("apertureSlider");
 const apertureStatus = document.getElementById("apertureStatus");
 const focusStatus = document.getElementById("focusStatus");
@@ -65,6 +74,19 @@ const BASE_TIME_SECONDS = 30;
 let totalTimeSeconds = BASE_TIME_SECONDS;
 let timeRemaining = BASE_TIME_SECONDS;
 let isLightOut = false;
+
+// Scoring constants and state
+const CAPTURE_BASE_POINTS = 100;
+const COMBO_BONUS_STEP = 50;
+const TIME_BONUS_PER_SECOND = 10;
+let score = 0;
+let combo = 0;
+let maxCombo = 0;
+let capturePointsTotal = 0;
+let comboBonusTotal = 0;
+let timeBonusTotal = 0;
+let hasWon = false;
+let resultsDelayTimer = 0;
 
 let ringTargets = [];
 let capturedRings = [];
@@ -137,8 +159,26 @@ function selectNextUncapturedRing() {
   return -1;
 }
 
+function updateScoreUI() {
+  if (scoreLabel) scoreLabel.textContent = `Score ${score}`;
+  if (comboLabel) comboLabel.textContent = `Combo x${combo}`;
+}
+
+function showResultsScreen() {
+  if (resCapturePoints) resCapturePoints.textContent = String(capturePointsTotal);
+  if (resComboBonus) resComboBonus.textContent = String(comboBonusTotal);
+  if (resTimeBonus) resTimeBonus.textContent = String(timeBonusTotal);
+  if (resTotalScore) resTotalScore.textContent = String(score);
+  if (resMaxCombo) resMaxCombo.textContent = `x${maxCombo}`;
+  if (btnNextLevel) {
+    btnNextLevel.style.display = currentLevel < LEVEL_RING_COUNTS.length ? "" : "none";
+  }
+  showScreen("results");
+}
+
 function attemptCapture() {
   if (currentScreen !== "play") return;
+  if (hasWon || isLightOut) return;
   if (capturedRings.length === 0) return;
 
   if (capturedRings.every(Boolean)) {
@@ -153,13 +193,26 @@ function attemptCapture() {
 
   if (isSharp && beatActive) {
     capturedRings[activeRingIndex] = true;
-    const nextIdx = selectNextUncapturedRing();
-    if (nextIdx === -1) {
+    combo += 1;
+    if (combo > maxCombo) maxCombo = combo;
+
+    const bonus = (combo - 1) * COMBO_BONUS_STEP;
+    capturePointsTotal += CAPTURE_BASE_POINTS;
+    comboBonusTotal += bonus;
+    score += CAPTURE_BASE_POINTS + bonus;
+
+    if (capturedRings.every(Boolean)) {
+      hasWon = true;
+      timeBonusTotal = Math.floor(Math.max(0, timeRemaining)) * TIME_BONUS_PER_SECOND;
+      score += timeBonusTotal;
+      resultsDelayTimer = 0.6;
       setCaptureMessage("All Captured");
     } else {
+      selectNextUncapturedRing();
       setCaptureMessage("Captured — next ring");
     }
   } else {
+    combo = 0;
     if (!isSharp && !beatActive) {
       setCaptureMessage("Missed — need Sharp & Beat");
     } else if (!isSharp) {
@@ -170,6 +223,7 @@ function attemptCapture() {
     selectNextUncapturedRing();
   }
 
+  updateScoreUI();
   updateStatusLabels();
 }
 
@@ -312,22 +366,45 @@ function updateTimerUI() {
   }
 }
 
-function startLevel(level) {
+function resetLevelState(level) {
   currentLevel = level;
   generateRingTargets(currentLevel);
   totalTimeSeconds = getLevelDuration(currentLevel);
   timeRemaining = totalTimeSeconds;
   isLightOut = false;
+  score = 0;
+  combo = 0;
+  maxCombo = 0;
+  capturePointsTotal = 0;
+  comboBonusTotal = 0;
+  timeBonusTotal = 0;
+  hasWon = false;
+  resultsDelayTimer = 0;
+  feedbackTimer = 0;
+  keysPressed.a = false;
+  keysPressed.d = false;
+  keysPressed.w = false;
+  keysPressed.s = false;
+  isDraggingCanvas = false;
   updateTimerUI();
+  updateScoreUI();
   if (hudLevelLabel) {
     hudLevelLabel.textContent = `Level ${currentLevel}`;
   }
   if (captureMessage) {
     captureMessage.textContent = "Ready";
   }
-  feedbackTimer = 0;
   updateStatusLabels();
+}
+
+function startLevel(level) {
+  resetLevelState(level);
   showScreen("play");
+}
+
+function exitLevelToMenu() {
+  resetLevelState(currentLevel);
+  showScreen("menu");
 }
 
 document.getElementById("btnPlay").addEventListener("click", () => startLevel(currentLevel));
@@ -335,12 +412,20 @@ document.getElementById("btnLevels").addEventListener("click", () => showScreen(
 document.getElementById("btnHowToPlay").addEventListener("click", () => showScreen("howToPlay"));
 document.getElementById("btnSettings").addEventListener("click", () => showScreen("settings"));
 
-document.getElementById("btnPlayBack").addEventListener("click", () => showScreen("menu"));
+document.getElementById("btnPlayBack").addEventListener("click", exitLevelToMenu);
 document.getElementById("btnLevelsBack").addEventListener("click", () => showScreen("menu"));
 document.getElementById("btnHowToPlayBack").addEventListener("click", () => showScreen("menu"));
 document.getElementById("btnSettingsBack").addEventListener("click", () => showScreen("menu"));
 document.getElementById("btnRetry").addEventListener("click", () => startLevel(currentLevel));
-document.getElementById("btnDiedMenu").addEventListener("click", () => showScreen("menu"));
+document.getElementById("btnDiedMenu").addEventListener("click", exitLevelToMenu);
+if (btnNextLevel) {
+  btnNextLevel.addEventListener("click", () => {
+    const next = Math.min(LEVEL_RING_COUNTS.length, currentLevel + 1);
+    startLevel(next);
+  });
+}
+document.getElementById("btnResultsRetry").addEventListener("click", () => startLevel(currentLevel));
+document.getElementById("btnResultsMenu").addEventListener("click", exitLevelToMenu);
 
 document.querySelectorAll(".level-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -363,7 +448,16 @@ function update(dt) {
     }
   }
 
-  if (currentScreen === "play" && !isLightOut) {
+  if (currentScreen === "play" && hasWon && resultsDelayTimer > 0) {
+    resultsDelayTimer -= dt;
+    if (resultsDelayTimer <= 0) {
+      resultsDelayTimer = 0;
+      showResultsScreen();
+      return;
+    }
+  }
+
+  if (currentScreen === "play" && !isLightOut && !hasWon) {
     if (!capturedRings.every(Boolean)) {
       timeRemaining -= dt;
       if (timeRemaining <= 0) {

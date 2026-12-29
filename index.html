@@ -32,6 +32,8 @@
           <div id="lightBarFill" class="light-bar-fill"></div>
         </div>
         <span id="timerLabel" class="hud-badge">30s</span>
+        <span id="scoreLabel" class="hud-badge">Score 0</span>
+        <span id="comboLabel" class="hud-badge">Combo x0</span>
         <button id="btnRingClose" class="forge-btn small" type="button" aria-label="Decrease Ring Opening">-</button>
         <label class="hud-badge hud-slider" for="apertureSlider">
           <span>Ring</span>
@@ -100,6 +102,25 @@
         <nav class="menu-nav">
           <button id="btnRetry" class="forge-btn primary" type="button">Retry</button>
           <button id="btnDiedMenu" class="forge-btn" type="button">Menu</button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- Results Screen -->
+    <section id="resultsScreen" class="screen" aria-label="Results Screen">
+      <div class="forge-panel">
+        <h2 class="screen-title">Level Complete</h2>
+        <div class="settings-list">
+          <div class="setting-row"><span>Capture Points</span><span id="resCapturePoints">0</span></div>
+          <div class="setting-row"><span>Combo Bonus</span><span id="resComboBonus">0</span></div>
+          <div class="setting-row"><span>Time Bonus</span><span id="resTimeBonus">0</span></div>
+          <div class="setting-row"><span>Total Score</span><span id="resTotalScore">0</span></div>
+          <div class="setting-row"><span>Max Combo</span><span id="resMaxCombo">x0</span></div>
+        </div>
+        <nav class="menu-nav" style="margin-top: 18px;">
+          <button id="btnNextLevel" class="forge-btn primary" type="button">Next Level</button>
+          <button id="btnResultsRetry" class="forge-btn" type="button">Retry</button>
+          <button id="btnResultsMenu" class="forge-btn" type="button">Menu</button>
         </nav>
       </div>
     </section>
