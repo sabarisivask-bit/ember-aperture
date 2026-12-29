@@ -28,6 +28,10 @@
     <section id="playScreen" class="screen" aria-label="Play Screen">
       <div class="play-hud">
         <span id="hudLevelLabel" class="hud-badge">Level 1</span>
+        <div class="light-bar-wrap" aria-label="Remaining Light">
+          <div id="lightBarFill" class="light-bar-fill"></div>
+        </div>
+        <span id="timerLabel" class="hud-badge">30s</span>
         <button id="btnRingClose" class="forge-btn small" type="button" aria-label="Decrease Ring Opening">-</button>
         <label class="hud-badge hud-slider" for="apertureSlider">
           <span>Ring</span>
@@ -85,6 +89,18 @@
           </label>
         </div>
         <button id="btnSettingsBack" class="forge-btn back-btn" type="button">Back</button>
+      </div>
+    </section>
+
+    <!-- Light Died Screen -->
+    <section id="lightDiedScreen" class="screen" aria-label="Light Died Screen">
+      <div class="forge-panel">
+        <h2 class="screen-title">The Light Died</h2>
+        <p class="forge-subtitle">The forge went cold before all rings were captured.</p>
+        <nav class="menu-nav">
+          <button id="btnRetry" class="forge-btn primary" type="button">Retry</button>
+          <button id="btnDiedMenu" class="forge-btn" type="button">Menu</button>
+        </nav>
       </div>
     </section>
   </div>

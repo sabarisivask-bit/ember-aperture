@@ -210,6 +210,24 @@ body {
   cursor: pointer;
 }
 
+.light-bar-wrap {
+  width: 130px;
+  height: 14px;
+  background: rgba(18, 9, 28, 0.9);
+  border: 1.5px solid var(--forge-lavender);
+  border-radius: 7px;
+  overflow: hidden;
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.7);
+}
+
+.light-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--forge-orange), var(--forge-cream));
+  box-shadow: 0 0 10px rgba(255, 109, 31, 0.65);
+  transition: width 0.08s linear;
+}
+
 @media (max-width: 600px) {
   :root {
     --ring-size: 140px;

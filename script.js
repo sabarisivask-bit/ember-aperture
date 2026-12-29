@@ -27,9 +27,12 @@ const screens = {
   levels: document.getElementById("levelsScreen"),
   howToPlay: document.getElementById("howToPlayScreen"),
   settings: document.getElementById("settingsScreen"),
+  lightDied: document.getElementById("lightDiedScreen"),
 };
 
 const hudLevelLabel = document.getElementById("hudLevelLabel");
+const lightBarFill = document.getElementById("lightBarFill");
+const timerLabel = document.getElementById("timerLabel");
 const apertureSlider = document.getElementById("apertureSlider");
 const apertureStatus = document.getElementById("apertureStatus");
 const focusStatus = document.getElementById("focusStatus");
@@ -56,6 +59,12 @@ const LEVEL_PULSE_SETTINGS = [
   { speed: 2.6, window: 0.13 }, // Level 4
   { speed: 3.1, window: 0.10 }, // Level 5
 ];
+
+// Countdown timer: 30s base for 2 rings + 10s per ring above two
+const BASE_TIME_SECONDS = 30;
+let totalTimeSeconds = BASE_TIME_SECONDS;
+let timeRemaining = BASE_TIME_SECONDS;
+let isLightOut = false;
 
 let ringTargets = [];
 let capturedRings = [];
@@ -287,9 +296,29 @@ function showScreen(name) {
   });
 }
 
+function getLevelDuration(level) {
+  const ringCount = getRingCountForLevel(level);
+  const extraRings = Math.max(0, ringCount - 2);
+  return BASE_TIME_SECONDS + extraRings * 10;
+}
+
+function updateTimerUI() {
+  if (timerLabel) {
+    timerLabel.textContent = `${Math.ceil(Math.max(0, timeRemaining))}s`;
+  }
+  if (lightBarFill) {
+    const pct = totalTimeSeconds > 0 ? Math.max(0, Math.min(100, (timeRemaining / totalTimeSeconds) * 100)) : 0;
+    lightBarFill.style.width = `${pct}%`;
+  }
+}
+
 function startLevel(level) {
   currentLevel = level;
   generateRingTargets(currentLevel);
+  totalTimeSeconds = getLevelDuration(currentLevel);
+  timeRemaining = totalTimeSeconds;
+  isLightOut = false;
+  updateTimerUI();
   if (hudLevelLabel) {
     hudLevelLabel.textContent = `Level ${currentLevel}`;
   }
@@ -310,6 +339,8 @@ document.getElementById("btnPlayBack").addEventListener("click", () => showScree
 document.getElementById("btnLevelsBack").addEventListener("click", () => showScreen("menu"));
 document.getElementById("btnHowToPlayBack").addEventListener("click", () => showScreen("menu"));
 document.getElementById("btnSettingsBack").addEventListener("click", () => showScreen("menu"));
+document.getElementById("btnRetry").addEventListener("click", () => startLevel(currentLevel));
+document.getElementById("btnDiedMenu").addEventListener("click", () => showScreen("menu"));
 
 document.querySelectorAll(".level-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -332,7 +363,19 @@ function update(dt) {
     }
   }
 
-  if (currentScreen === "play") {
+  if (currentScreen === "play" && !isLightOut) {
+    if (!capturedRings.every(Boolean)) {
+      timeRemaining -= dt;
+      if (timeRemaining <= 0) {
+        timeRemaining = 0;
+        isLightOut = true;
+        updateTimerUI();
+        showScreen("lightDied");
+        return;
+      }
+      updateTimerUI();
+    }
+
     const adjustSpeed = 0.65;
     const closing = keysPressed.a || keysPressed.s;
     const opening = keysPressed.d || keysPressed.w;
