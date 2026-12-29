@@ -49,7 +49,95 @@ const btnCapture = document.getElementById("btnCapture");
 const captureMessage = document.getElementById("captureMessage");
 const btnRingClose = document.getElementById("btnRingClose");
 const btnRingOpen = document.getElementById("btnRingOpen");
+const settingSfx = document.getElementById("settingSfx");
 const settingGlow = document.getElementById("settingGlow");
+const settingWiderBeat = document.getElementById("settingWiderBeat");
+const settingSlowFade = document.getElementById("settingSlowFade");
+
+const SESSION_SETTINGS_KEY = "emberApertureSettings";
+let gameSettings = loadSessionSettings();
+
+function loadSessionSettings() {
+  const defaults = { sfx: true, glow: true, widerBeat: false, slowFade: false };
+  try {
+    const raw = sessionStorage.getItem(SESSION_SETTINGS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        sfx: typeof parsed.sfx === "boolean" ? parsed.sfx : defaults.sfx,
+        glow: typeof parsed.glow === "boolean" ? parsed.glow : defaults.glow,
+        widerBeat: typeof parsed.widerBeat === "boolean" ? parsed.widerBeat : defaults.widerBeat,
+        slowFade: typeof parsed.slowFade === "boolean" ? parsed.slowFade : defaults.slowFade,
+      };
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return defaults;
+}
+
+function saveSessionSettings() {
+  try {
+    sessionStorage.setItem(SESSION_SETTINGS_KEY, JSON.stringify(gameSettings));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function applySessionSettingsToUI() {
+  if (settingSfx) settingSfx.checked = gameSettings.sfx;
+  if (settingGlow) settingGlow.checked = gameSettings.glow;
+  if (settingWiderBeat) settingWiderBeat.checked = gameSettings.widerBeat;
+  if (settingSlowFade) settingSlowFade.checked = gameSettings.slowFade;
+}
+
+applySessionSettingsToUI();
+
+if (settingSfx) {
+  settingSfx.addEventListener("change", () => {
+    gameSettings.sfx = settingSfx.checked;
+    saveSessionSettings();
+  });
+}
+if (settingGlow) {
+  settingGlow.addEventListener("change", () => {
+    gameSettings.glow = settingGlow.checked;
+    saveSessionSettings();
+  });
+}
+if (settingWiderBeat) {
+  settingWiderBeat.addEventListener("change", () => {
+    gameSettings.widerBeat = settingWiderBeat.checked;
+    saveSessionSettings();
+  });
+}
+if (settingSlowFade) {
+  settingSlowFade.addEventListener("change", () => {
+    gameSettings.slowFade = settingSlowFade.checked;
+    saveSessionSettings();
+  });
+}
+
+let audioCtx = null;
+function playTone(freq, duration = 0.12) {
+  if (!gameSettings.sfx) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!audioCtx) audioCtx = new AudioCtx();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = freq;
+    gain.gain.value = 0.08;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch {
+    // Ignore audio errors
+  }
+}
 
 // 5 level settings driving both gameplay and dynamically generated level buttons
 const LEVEL_SETTINGS = [
@@ -139,7 +227,11 @@ let feedbackTimer = 0;
 
 function getPulseSettingsForLevel(level) {
   const index = Math.max(0, Math.min(LEVEL_PULSE_SETTINGS.length - 1, level - 1));
-  return LEVEL_PULSE_SETTINGS[index];
+  const base = LEVEL_PULSE_SETTINGS[index];
+  if (gameSettings.widerBeat) {
+    return { speed: base.speed, window: Math.min(0.65, base.window + 0.14) };
+  }
+  return base;
 }
 
 // Input state for A/D and W/S keys and mouse drag
@@ -248,6 +340,7 @@ function attemptCapture() {
     capturePointsTotal += CAPTURE_BASE_POINTS;
     comboBonusTotal += bonus;
     score += CAPTURE_BASE_POINTS + bonus;
+    playTone(580, 0.14);
 
     if (capturedRings.every(Boolean)) {
       hasWon = true;
@@ -267,6 +360,7 @@ function attemptCapture() {
     }
   } else {
     combo = 0;
+    playTone(190, 0.16);
     if (!isSharp && !beatActive) {
       setCaptureMessage("Missed — need Sharp & Beat");
     } else if (!isSharp) {
@@ -585,7 +679,8 @@ function update(dt) {
 
   if (currentScreen === "play" && !isLightOut && !hasWon) {
     if (!capturedRings.every(Boolean)) {
-      timeRemaining -= dt;
+      const fadeRate = gameSettings.slowFade ? 0.65 : 1;
+      timeRemaining -= dt * fadeRate;
       if (timeRemaining <= 0) {
         timeRemaining = 0;
         isLightOut = true;
