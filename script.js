@@ -33,6 +33,8 @@ const hudLevelLabel = document.getElementById("hudLevelLabel");
 const apertureSlider = document.getElementById("apertureSlider");
 const apertureStatus = document.getElementById("apertureStatus");
 const focusStatus = document.getElementById("focusStatus");
+const btnCapture = document.getElementById("btnCapture");
+const captureMessage = document.getElementById("captureMessage");
 const btnRingClose = document.getElementById("btnRingClose");
 const btnRingOpen = document.getElementById("btnRingOpen");
 const settingGlow = document.getElementById("settingGlow");
@@ -56,9 +58,12 @@ const LEVEL_PULSE_SETTINGS = [
 ];
 
 let ringTargets = [];
+let capturedRings = [];
+let activeRingIndex = 0;
 let apertureOpening = 0.55; // 0 = closed, 1 = wide open
 let apertureTime = 0;
 let pulsePhase = 0;
+let feedbackTimer = 0;
 
 function getPulseSettingsForLevel(level) {
   const index = Math.max(0, Math.min(LEVEL_PULSE_SETTINGS.length - 1, level - 1));
@@ -78,18 +83,85 @@ function getRingCountForLevel(level) {
 function generateRingTargets(level) {
   const count = getRingCountForLevel(level);
   ringTargets = [];
+  capturedRings = [];
   for (let i = 0; i < count; i += 1) {
     const rand = TARGET_MIN + Math.random() * (TARGET_MAX - TARGET_MIN);
     ringTargets.push(rand);
+    capturedRings.push(false);
   }
+  activeRingIndex = 0;
 }
 
 function getTargetOpeningForLevel(level) {
   if (ringTargets.length === 0) {
     generateRingTargets(level);
   }
-  const sum = ringTargets.reduce((acc, val) => acc + val, 0);
-  return sum / ringTargets.length;
+  if (activeRingIndex >= 0 && activeRingIndex < ringTargets.length) {
+    return ringTargets[activeRingIndex];
+  }
+  return ringTargets[0];
+}
+
+function isBeatActive() {
+  const pulse = getPulseSettingsForLevel(currentLevel);
+  const pulseValue = (Math.sin(pulsePhase) + 1) / 2;
+  return pulseValue >= 1 - pulse.window;
+}
+
+function setCaptureMessage(text) {
+  if (captureMessage) {
+    captureMessage.textContent = text;
+  }
+  feedbackTimer = 1.6;
+}
+
+function selectNextUncapturedRing() {
+  const count = capturedRings.length;
+  if (count === 0) return -1;
+  for (let step = 1; step <= count; step += 1) {
+    const candidate = (activeRingIndex + step) % count;
+    if (!capturedRings[candidate]) {
+      activeRingIndex = candidate;
+      return candidate;
+    }
+  }
+  return -1;
+}
+
+function attemptCapture() {
+  if (currentScreen !== "play") return;
+  if (capturedRings.length === 0) return;
+
+  if (capturedRings.every(Boolean)) {
+    setCaptureMessage("All Captured");
+    return;
+  }
+
+  const targetOpening = getTargetOpeningForLevel(currentLevel);
+  const focusError = Math.abs(apertureOpening - targetOpening);
+  const isSharp = focusError < 0.04;
+  const beatActive = isBeatActive();
+
+  if (isSharp && beatActive) {
+    capturedRings[activeRingIndex] = true;
+    const nextIdx = selectNextUncapturedRing();
+    if (nextIdx === -1) {
+      setCaptureMessage("All Captured");
+    } else {
+      setCaptureMessage("Captured — next ring");
+    }
+  } else {
+    if (!isSharp && !beatActive) {
+      setCaptureMessage("Missed — need Sharp & Beat");
+    } else if (!isSharp) {
+      setCaptureMessage("Missed — ring not Sharp");
+    } else {
+      setCaptureMessage("Missed — off Beat");
+    }
+    selectNextUncapturedRing();
+  }
+
+  updateStatusLabels();
 }
 
 generateRingTargets(currentLevel);
@@ -145,8 +217,21 @@ if (btnRingOpen) {
   });
 }
 
-// Keyboard A/D and W/S support
+if (btnCapture) {
+  btnCapture.addEventListener("click", () => {
+    attemptCapture();
+  });
+}
+
+// Keyboard A/D, W/S, and Space capture support
 window.addEventListener("keydown", (event) => {
+  if (event.code === "Space" && currentScreen === "play") {
+    event.preventDefault();
+    if (!event.repeat) {
+      attemptCapture();
+    }
+    return;
+  }
   const key = event.key.toLowerCase();
   if (key === "a") keysPressed.a = true;
   if (key === "d") keysPressed.d = true;
@@ -208,6 +293,10 @@ function startLevel(level) {
   if (hudLevelLabel) {
     hudLevelLabel.textContent = `Level ${currentLevel}`;
   }
+  if (captureMessage) {
+    captureMessage.textContent = "Ready";
+  }
+  feedbackTimer = 0;
   updateStatusLabels();
   showScreen("play");
 }
@@ -235,6 +324,13 @@ function update(dt) {
   apertureTime += dt;
   const pulse = getPulseSettingsForLevel(currentLevel);
   pulsePhase += dt * pulse.speed;
+
+  if (feedbackTimer > 0) {
+    feedbackTimer -= dt;
+    if (feedbackTimer <= 0 && captureMessage && !capturedRings.every(Boolean)) {
+      captureMessage.textContent = "Ready";
+    }
+  }
 
   if (currentScreen === "play") {
     const adjustSpeed = 0.65;
