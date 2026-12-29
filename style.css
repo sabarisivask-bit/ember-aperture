@@ -207,7 +207,15 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.hint-badge {
+  min-width: 210px;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .hud-badge {

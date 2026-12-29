@@ -640,6 +640,10 @@ document.getElementById("btnHowToPlay").addEventListener("click", () => showScre
 document.getElementById("btnSettings").addEventListener("click", () => showScreen("settings"));
 
 document.getElementById("btnPlayBack").addEventListener("click", exitLevelToMenu);
+const btnExit = document.getElementById("btnExit");
+if (btnExit) {
+  btnExit.addEventListener("click", exitLevelToMenu);
+}
 document.getElementById("btnLevelsBack").addEventListener("click", () => showScreen("menu"));
 document.getElementById("btnHowToPlayBack").addEventListener("click", () => showScreen("menu"));
 document.getElementById("btnSettingsBack").addEventListener("click", () => showScreen("menu"));
