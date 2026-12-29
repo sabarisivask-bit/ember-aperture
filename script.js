@@ -211,6 +211,7 @@ let timeBonusTotal = 0;
 let hasWon = false;
 let resultsDelayTimer = 0;
 let gameCompleteDelayTimer = 0;
+let captureGlowTimer = 0;
 
 // Level 3 & Level 5 charcoal hazard state
 let charcoalPiece = null;
@@ -340,6 +341,7 @@ function attemptCapture() {
     capturePointsTotal += CAPTURE_BASE_POINTS;
     comboBonusTotal += bonus;
     score += CAPTURE_BASE_POINTS + bonus;
+    captureGlowTimer = 0.45;
     playTone(580, 0.14);
 
     if (capturedRings.every(Boolean)) {
@@ -565,6 +567,7 @@ function resetLevelState(level) {
   hasWon = false;
   resultsDelayTimer = 0;
   gameCompleteDelayTimer = 0;
+  captureGlowTimer = 0;
   charcoalPiece = null;
   charcoalSpawnTimer = 2.2;
   feedbackTimer = 0;
@@ -651,6 +654,10 @@ function update(dt) {
   apertureTime += dt;
   const pulse = getPulseSettingsForLevel(currentLevel);
   pulsePhase += dt * pulse.speed;
+
+  if (captureGlowTimer > 0) {
+    captureGlowTimer = Math.max(0, captureGlowTimer - dt);
+  }
 
   if (feedbackTimer > 0) {
     feedbackTimer -= dt;
@@ -970,6 +977,22 @@ function render() {
     ctx.beginPath();
     ctx.arc(cx, cy, coreRadius, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  // Draw canvas capture glow burst on successful capture
+  if (captureGlowTimer > 0 && glowEnabled) {
+    const progress = 1 - captureGlowTimer / 0.45;
+    const glowRadius = maxOuterRadius + progress * 28;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, glowRadius, 0, Math.PI * 2);
+    ctx.strokeStyle = THEME.cream;
+    ctx.lineWidth = 6 * (1 - progress);
+    ctx.globalAlpha = 0.9 * (1 - progress);
+    ctx.shadowColor = THEME.orange;
+    ctx.shadowBlur = 24;
+    ctx.stroke();
+    ctx.restore();
   }
 
   // Draw pulsing capture indicator around the aperture

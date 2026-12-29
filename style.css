@@ -47,12 +47,15 @@ body {
 .screen {
   display: none;
   pointer-events: auto;
+  opacity: 0;
+  transition: opacity 0.2s ease;
 }
 
 .screen.active {
   display: flex;
   align-items: center;
   justify-content: center;
+  opacity: 1;
 }
 
 #playScreen.active {
