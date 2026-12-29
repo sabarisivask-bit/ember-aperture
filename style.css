@@ -4,6 +4,7 @@
   --forge-orange: #ff6d1f;
   --forge-cream: #f5ebd6;
   --forge-obsidian: #12091c;
+  --ring-size: 200px;
 }
 
 *,
@@ -183,6 +184,7 @@ body {
 
 .play-hud {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
@@ -194,4 +196,22 @@ body {
   border-radius: 6px;
   color: var(--forge-cream);
   font-size: 0.95rem;
+}
+
+.hud-slider {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-slider input[type="range"] {
+  accent-color: var(--forge-orange);
+  width: 110px;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  :root {
+    --ring-size: 150px;
+  }
 }

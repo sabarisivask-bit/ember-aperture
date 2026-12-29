@@ -28,6 +28,11 @@
     <section id="playScreen" class="screen" aria-label="Play Screen">
       <div class="play-hud">
         <span id="hudLevelLabel" class="hud-badge">Level 1</span>
+        <label class="hud-badge hud-slider" for="apertureSlider">
+          <span>Opening</span>
+          <input id="apertureSlider" type="range" min="0" max="100" value="55" />
+          <span id="apertureValue">55%</span>
+        </label>
         <button id="btnPlayBack" class="forge-btn small" type="button">Menu</button>
       </div>
     </section>
