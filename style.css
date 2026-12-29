@@ -32,3 +32,166 @@ body {
   border: 2px solid var(--forge-lavender);
   box-shadow: 0 0 28px rgba(255, 109, 31, 0.25), inset 0 0 40px rgba(18, 9, 28, 0.85);
 }
+
+#uiOverlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.screen {
+  display: none;
+  pointer-events: auto;
+}
+
+.screen.active {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#playScreen.active {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  justify-content: flex-start;
+  padding: 16px 20px;
+}
+
+.forge-panel {
+  min-width: 320px;
+  max-width: 440px;
+  padding: 28px 32px;
+  background: linear-gradient(165deg, rgba(43, 20, 59, 0.94), rgba(18, 9, 28, 0.96));
+  border: 2px solid var(--forge-lavender);
+  border-radius: 10px;
+  box-shadow: 0 0 32px rgba(255, 109, 31, 0.25), inset 0 0 24px rgba(18, 9, 28, 0.8);
+  text-align: center;
+}
+
+.forge-title {
+  font-size: 2rem;
+  letter-spacing: 0.08em;
+  color: var(--forge-cream);
+  text-shadow: 0 0 12px rgba(255, 109, 31, 0.55);
+  margin-bottom: 4px;
+}
+
+.forge-subtitle {
+  font-size: 0.9rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--forge-lavender);
+  margin-bottom: 24px;
+}
+
+.screen-title {
+  font-size: 1.5rem;
+  letter-spacing: 0.06em;
+  color: var(--forge-cream);
+  margin-bottom: 18px;
+}
+
+.menu-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.forge-btn {
+  padding: 11px 20px;
+  font-family: inherit;
+  font-size: 1rem;
+  letter-spacing: 0.05em;
+  color: var(--forge-cream);
+  background-color: var(--forge-purple);
+  border: 1.5px solid var(--forge-lavender);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.forge-btn:hover {
+  background-color: #3d1d54;
+  border-color: var(--forge-orange);
+  transform: translateY(-1px);
+}
+
+.forge-btn.primary {
+  background-color: var(--forge-orange);
+  color: var(--forge-obsidian);
+  border-color: var(--forge-cream);
+  font-weight: bold;
+}
+
+.forge-btn.primary:hover {
+  background-color: #ff823d;
+}
+
+.forge-btn.small {
+  padding: 7px 14px;
+  font-size: 0.9rem;
+}
+
+.back-btn {
+  margin-top: 20px;
+  width: 100%;
+}
+
+.levels-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.levels-grid .level-btn:last-child {
+  grid-column: span 2;
+}
+
+.instructions-list {
+  text-align: left;
+  padding-left: 18px;
+  color: var(--forge-cream);
+  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: rgba(18, 9, 28, 0.55);
+  border: 1px solid rgba(179, 157, 219, 0.35);
+  border-radius: 6px;
+  color: var(--forge-cream);
+  cursor: pointer;
+}
+
+.play-hud {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hud-badge {
+  padding: 7px 14px;
+  background: rgba(43, 20, 59, 0.9);
+  border: 1.5px solid var(--forge-lavender);
+  border-radius: 6px;
+  color: var(--forge-cream);
+  font-size: 0.95rem;
+}

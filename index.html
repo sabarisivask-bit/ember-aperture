@@ -8,6 +8,77 @@
 </head>
 <body>
   <canvas id="gameCanvas"></canvas>
+
+  <div id="uiOverlay">
+    <!-- Main Menu Screen -->
+    <section id="menuScreen" class="screen active" aria-label="Main Menu">
+      <div class="forge-panel">
+        <h1 class="forge-title">Ember Aperture</h1>
+        <p class="forge-subtitle">Gothic Forge</p>
+        <nav class="menu-nav">
+          <button id="btnPlay" class="forge-btn primary" type="button">Play</button>
+          <button id="btnLevels" class="forge-btn" type="button">Levels</button>
+          <button id="btnHowToPlay" class="forge-btn" type="button">How to Play</button>
+          <button id="btnSettings" class="forge-btn" type="button">Settings</button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- Play Screen HUD -->
+    <section id="playScreen" class="screen" aria-label="Play Screen">
+      <div class="play-hud">
+        <span id="hudLevelLabel" class="hud-badge">Level 1</span>
+        <button id="btnPlayBack" class="forge-btn small" type="button">Menu</button>
+      </div>
+    </section>
+
+    <!-- Levels Screen -->
+    <section id="levelsScreen" class="screen" aria-label="Levels Screen">
+      <div class="forge-panel">
+        <h2 class="screen-title">Select Level</h2>
+        <div class="levels-grid">
+          <button class="forge-btn level-btn" data-level="1" type="button">Level 1</button>
+          <button class="forge-btn level-btn" data-level="2" type="button">Level 2</button>
+          <button class="forge-btn level-btn" data-level="3" type="button">Level 3</button>
+          <button class="forge-btn level-btn" data-level="4" type="button">Level 4</button>
+          <button class="forge-btn level-btn" data-level="5" type="button">Level 5</button>
+        </div>
+        <button id="btnLevelsBack" class="forge-btn back-btn" type="button">Back</button>
+      </div>
+    </section>
+
+    <!-- How to Play Screen -->
+    <section id="howToPlayScreen" class="screen" aria-label="How to Play Screen">
+      <div class="forge-panel">
+        <h2 class="screen-title">How to Play</h2>
+        <ul class="instructions-list">
+          <li>Guide the ember through the Gothic Forge apertures.</li>
+          <li>Time your moves carefully to avoid forge hazards.</li>
+          <li>Complete each level to unlock the next chamber.</li>
+        </ul>
+        <button id="btnHowToPlayBack" class="forge-btn back-btn" type="button">Back</button>
+      </div>
+    </section>
+
+    <!-- Settings Screen -->
+    <section id="settingsScreen" class="screen" aria-label="Settings Screen">
+      <div class="forge-panel">
+        <h2 class="screen-title">Settings</h2>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input id="settingSfx" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>Forge Glow</span>
+            <input id="settingGlow" type="checkbox" checked />
+          </label>
+        </div>
+        <button id="btnSettingsBack" class="forge-btn back-btn" type="button">Back</button>
+      </div>
+    </section>
+  </div>
+
   <script src="script.js"></script>
 </body>
 </html>
