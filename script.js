@@ -62,15 +62,15 @@ const TARGET_MAX = 0.8;
 
 // Separate pulsing capture indicator speed (rad/s) and window (0–1) per level
 const LEVEL_PULSE_SETTINGS = [
-  { speed: 1.4, window: 0.22 }, // Level 1
+  { speed: 1.4, window: 0.38 }, // Level 1: wide beat window, no hazards
   { speed: 1.8, window: 0.19 }, // Level 2
   { speed: 2.2, window: 0.16 }, // Level 3
   { speed: 2.6, window: 0.13 }, // Level 4
   { speed: 3.1, window: 0.10 }, // Level 5
 ];
 
-// Countdown timer: 30s base for 2 rings + 10s per ring above two
-const BASE_TIME_SECONDS = 30;
+// Countdown timer: 60s base for 2 rings + 10s per ring above two
+const BASE_TIME_SECONDS = 60;
 let totalTimeSeconds = BASE_TIME_SECONDS;
 let timeRemaining = BASE_TIME_SECONDS;
 let isLightOut = false;
