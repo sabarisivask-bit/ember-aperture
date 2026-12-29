@@ -65,7 +65,7 @@ const LEVEL_PULSE_SETTINGS = [
   { speed: 1.4, window: 0.38 }, // Level 1: wide beat window, no hazards
   { speed: 1.8, window: 0.19 }, // Level 2
   { speed: 2.2, window: 0.16 }, // Level 3
-  { speed: 2.6, window: 0.13 }, // Level 4
+  { speed: 2.9, window: 0.14 }, // Level 4: faster beat, fair window
   { speed: 3.1, window: 0.10 }, // Level 5
 ];
 
@@ -278,11 +278,12 @@ function setApertureOpening(value) {
       ringOpenings[activeRingIndex] = clamped;
     }
 
-    // Level 2: adjusting a ring also moves the ring on its right (captured rings remain fixed)
-    if (currentLevel === 2 && ringOpenings.length > 1 && delta !== 0) {
+    // Level 2 & Level 4: adjusting a ring also moves the ring on its right (captured rings remain fixed)
+    if ((currentLevel === 2 || currentLevel === 4) && ringOpenings.length > 1 && delta !== 0) {
+      const coupling = currentLevel === 4 ? 0.45 : 0.5;
       const rightIndex = (activeRingIndex + 1) % ringOpenings.length;
       if (!capturedRings[rightIndex]) {
-        ringOpenings[rightIndex] = Math.max(0, Math.min(1, ringOpenings[rightIndex] + delta * 0.5));
+        ringOpenings[rightIndex] = Math.max(0, Math.min(1, ringOpenings[rightIndex] + delta * coupling));
       }
     }
   }
@@ -396,6 +397,7 @@ function showScreen(name) {
 
 function getLevelDuration(level) {
   if (level === 3) return 75;
+  if (level === 4) return 90;
   const ringCount = getRingCountForLevel(level);
   const extraRings = Math.max(0, ringCount - 2);
   return BASE_TIME_SECONDS + extraRings * 10;
