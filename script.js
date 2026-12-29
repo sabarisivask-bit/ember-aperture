@@ -46,9 +46,24 @@ const LEVEL_TARGET_OPENINGS = [0.55, 0.35, 0.72, 0.42, 0.65];
 const TARGET_MIN = 0.25;
 const TARGET_MAX = 0.8;
 
+// Separate pulsing capture indicator speed (rad/s) and window (0–1) per level
+const LEVEL_PULSE_SETTINGS = [
+  { speed: 1.4, window: 0.22 }, // Level 1
+  { speed: 1.8, window: 0.19 }, // Level 2
+  { speed: 2.2, window: 0.16 }, // Level 3
+  { speed: 2.6, window: 0.13 }, // Level 4
+  { speed: 3.1, window: 0.10 }, // Level 5
+];
+
 let ringTargets = [];
 let apertureOpening = 0.55; // 0 = closed, 1 = wide open
 let apertureTime = 0;
+let pulsePhase = 0;
+
+function getPulseSettingsForLevel(level) {
+  const index = Math.max(0, Math.min(LEVEL_PULSE_SETTINGS.length - 1, level - 1));
+  return LEVEL_PULSE_SETTINGS[index];
+}
 
 // Input state for A/D and W/S keys and mouse drag
 const keysPressed = { a: false, d: false, w: false, s: false };
@@ -218,6 +233,8 @@ let lastTime = 0;
 
 function update(dt) {
   apertureTime += dt;
+  const pulse = getPulseSettingsForLevel(currentLevel);
+  pulsePhase += dt * pulse.speed;
 
   if (currentScreen === "play") {
     const adjustSpeed = 0.65;
@@ -465,6 +482,25 @@ function render() {
     ctx.arc(cx, cy, coreRadius, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  // Draw pulsing capture indicator around the aperture
+  const pulse = getPulseSettingsForLevel(currentLevel);
+  const pulseValue = (Math.sin(pulsePhase) + 1) / 2;
+  const inCaptureWindow = pulseValue >= 1 - pulse.window;
+  const pulseRadius = maxOuterRadius + 10 + pulseValue * 14;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, pulseRadius, 0, Math.PI * 2);
+  ctx.strokeStyle = inCaptureWindow ? THEME.orange : THEME.lavender;
+  ctx.lineWidth = inCaptureWindow ? 4 : 2;
+  ctx.globalAlpha = inCaptureWindow ? 0.95 : 0.35 + pulseValue * 0.3;
+  if (glowEnabled) {
+    ctx.shadowColor = inCaptureWindow ? THEME.cream : THEME.lavender;
+    ctx.shadowBlur = inCaptureWindow ? 18 : 8;
+  }
+  ctx.stroke();
+  ctx.restore();
 
   // Draw rings from outermost to innermost
   for (let i = 0; i < ringCount; i += 1) {
