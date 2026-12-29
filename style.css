@@ -212,6 +212,12 @@ body {
 
 @media (max-width: 600px) {
   :root {
-    --ring-size: 150px;
+    --ring-size: 140px;
+  }
+
+  .forge-panel {
+    min-width: 0;
+    width: calc(100vw - 32px);
+    padding: 22px 20px;
   }
 }

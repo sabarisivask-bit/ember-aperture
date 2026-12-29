@@ -227,9 +227,9 @@ function render() {
   const ringSize = getRingSize();
   const ringCount = getRingCountForLevel(currentLevel);
   const maxOuterRadius = ringSize / 2;
-  const minOuterRadius = ringSize * 0.22;
+  const minOuterRadius = maxOuterRadius * 0.35;
   const step = ringCount > 1 ? (maxOuterRadius - minOuterRadius) / (ringCount - 1) : 0;
-  const ringThickness = Math.max(8, ringSize * 0.05);
+  const ringThickness = Math.max(8, ringSize * 0.055);
 
   // Subtle ember core glow at the center of the aperture
   const glowEnabled = !settingGlow || settingGlow.checked;
