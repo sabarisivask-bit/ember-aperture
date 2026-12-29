@@ -457,10 +457,18 @@ if (btnCapture) {
   });
 }
 
-// Keyboard A/D, W/S, and Space capture support
+// Keyboard A/D, W/S, and Space capture support (prevent Space & Arrow keys from scrolling)
 window.addEventListener("keydown", (event) => {
-  if (event.code === "Space" && currentScreen === "play") {
+  if (
+    event.code === "Space" ||
+    event.code === "ArrowUp" ||
+    event.code === "ArrowDown" ||
+    event.code === "ArrowLeft" ||
+    event.code === "ArrowRight"
+  ) {
     event.preventDefault();
+  }
+  if (event.code === "Space" && currentScreen === "play") {
     if (!event.repeat) {
       attemptCapture();
     }
