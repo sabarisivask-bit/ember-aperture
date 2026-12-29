@@ -66,7 +66,7 @@ const LEVEL_PULSE_SETTINGS = [
   { speed: 1.8, window: 0.19 }, // Level 2
   { speed: 2.2, window: 0.16 }, // Level 3
   { speed: 2.9, window: 0.14 }, // Level 4: faster beat, fair window
-  { speed: 3.1, window: 0.10 }, // Level 5
+  { speed: 3.4, window: 0.12 }, // Level 5: fastest beat
 ];
 
 // Countdown timer: 60s base for 2 rings + 10s per ring above two
@@ -87,8 +87,9 @@ let comboBonusTotal = 0;
 let timeBonusTotal = 0;
 let hasWon = false;
 let resultsDelayTimer = 0;
+let gameCompleteDelayTimer = 0;
 
-// Level 3 charcoal hazard state
+// Level 3 & Level 5 charcoal hazard state
 let charcoalPiece = null;
 let charcoalSpawnTimer = 0;
 
@@ -217,8 +218,13 @@ function attemptCapture() {
       hasWon = true;
       timeBonusTotal = Math.floor(Math.max(0, timeRemaining)) * TIME_BONUS_PER_SECOND;
       score += timeBonusTotal;
-      resultsDelayTimer = 0.6;
-      setCaptureMessage("All Captured");
+      if (currentLevel === LEVEL_RING_COUNTS.length) {
+        gameCompleteDelayTimer = 1.0;
+        setCaptureMessage("Game Complete");
+      } else {
+        resultsDelayTimer = 0.6;
+        setCaptureMessage("All Captured");
+      }
     } else {
       selectNextUncapturedRing();
       setCaptureMessage("Captured — next ring");
@@ -278,9 +284,9 @@ function setApertureOpening(value) {
       ringOpenings[activeRingIndex] = clamped;
     }
 
-    // Level 2 & Level 4: adjusting a ring also moves the ring on its right (captured rings remain fixed)
-    if ((currentLevel === 2 || currentLevel === 4) && ringOpenings.length > 1 && delta !== 0) {
-      const coupling = currentLevel === 4 ? 0.45 : 0.5;
+    // Level 2, 4 & 5: adjusting a ring also moves the ring on its right (captured rings remain fixed)
+    if ((currentLevel === 2 || currentLevel === 4 || currentLevel === 5) && ringOpenings.length > 1 && delta !== 0) {
+      const coupling = currentLevel === 5 ? 0.4 : currentLevel === 4 ? 0.45 : 0.5;
       const rightIndex = (activeRingIndex + 1) % ringOpenings.length;
       if (!capturedRings[rightIndex]) {
         ringOpenings[rightIndex] = Math.max(0, Math.min(1, ringOpenings[rightIndex] + delta * coupling));
@@ -398,6 +404,7 @@ function showScreen(name) {
 function getLevelDuration(level) {
   if (level === 3) return 75;
   if (level === 4) return 90;
+  if (level === 5) return 110;
   const ringCount = getRingCountForLevel(level);
   const extraRings = Math.max(0, ringCount - 2);
   return BASE_TIME_SECONDS + extraRings * 10;
@@ -427,6 +434,7 @@ function resetLevelState(level) {
   timeBonusTotal = 0;
   hasWon = false;
   resultsDelayTimer = 0;
+  gameCompleteDelayTimer = 0;
   charcoalPiece = null;
   charcoalSpawnTimer = 2.2;
   feedbackTimer = 0;
@@ -497,6 +505,15 @@ function update(dt) {
     }
   }
 
+  if (currentScreen === "play" && hasWon && gameCompleteDelayTimer > 0) {
+    gameCompleteDelayTimer -= dt;
+    if (gameCompleteDelayTimer <= 0) {
+      gameCompleteDelayTimer = 0;
+      exitLevelToMenu();
+      return;
+    }
+  }
+
   if (currentScreen === "play" && hasWon && resultsDelayTimer > 0) {
     resultsDelayTimer -= dt;
     if (resultsDelayTimer <= 0) {
@@ -519,8 +536,8 @@ function update(dt) {
       updateTimerUI();
     }
 
-    // Level 3 charcoal hazard: drops one piece above the selected ring
-    if (currentLevel === 3) {
+    // Level 3 & Level 5 charcoal hazard: drops one piece above the selected ring
+    if (currentLevel === 3 || currentLevel === 5) {
       const cx = canvas.width / 2;
       const cy = canvas.height / 2;
       if (!charcoalPiece) {
@@ -837,8 +854,8 @@ function render() {
   drawForgeToolWithFocus(drawHammerShape, cx, toolsY, toolSize, focusError);
   drawForgeToolWithFocus(drawTongsShape, cx + toolSpacing, toolsY, toolSize, focusError);
 
-  // Draw falling charcoal piece on Level 3
-  if (currentScreen === "play" && currentLevel === 3 && charcoalPiece) {
+  // Draw falling charcoal piece on Level 3 & Level 5
+  if (currentScreen === "play" && (currentLevel === 3 || currentLevel === 5) && charcoalPiece) {
     ctx.save();
     ctx.beginPath();
     ctx.arc(charcoalPiece.x, charcoalPiece.y, charcoalPiece.radius, 0, Math.PI * 2);
