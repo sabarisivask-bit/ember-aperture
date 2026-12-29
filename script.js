@@ -42,11 +42,16 @@ const LEVEL_RING_COUNTS = [2, 3, 4, 4, 5];
 // Target aperture opening (0–1) where shapes snap into one solid sharp silhouette
 const LEVEL_TARGET_OPENINGS = [0.55, 0.35, 0.72, 0.42, 0.65];
 
+// Fixed limits for random per-ring target openings
+const TARGET_MIN = 0.25;
+const TARGET_MAX = 0.8;
+
+let ringTargets = [];
 let apertureOpening = 0.55; // 0 = closed, 1 = wide open
 let apertureTime = 0;
 
-// Input state for A/D keys and mouse drag
-const keysPressed = { a: false, d: false };
+// Input state for A/D and W/S keys and mouse drag
+const keysPressed = { a: false, d: false, w: false, s: false };
 let isDraggingCanvas = false;
 let lastPointerX = 0;
 
@@ -55,10 +60,24 @@ function getRingCountForLevel(level) {
   return LEVEL_RING_COUNTS[index];
 }
 
-function getTargetOpeningForLevel(level) {
-  const index = Math.max(0, Math.min(LEVEL_TARGET_OPENINGS.length - 1, level - 1));
-  return LEVEL_TARGET_OPENINGS[index];
+function generateRingTargets(level) {
+  const count = getRingCountForLevel(level);
+  ringTargets = [];
+  for (let i = 0; i < count; i += 1) {
+    const rand = TARGET_MIN + Math.random() * (TARGET_MAX - TARGET_MIN);
+    ringTargets.push(rand);
+  }
 }
+
+function getTargetOpeningForLevel(level) {
+  if (ringTargets.length === 0) {
+    generateRingTargets(level);
+  }
+  const sum = ringTargets.reduce((acc, val) => acc + val, 0);
+  return sum / ringTargets.length;
+}
+
+generateRingTargets(currentLevel);
 
 function getOpeningStatusLabel(opening) {
   if (opening < 0.2) return "Closed";
@@ -111,17 +130,21 @@ if (btnRingOpen) {
   });
 }
 
-// Keyboard A/D support
+// Keyboard A/D and W/S support
 window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
   if (key === "a") keysPressed.a = true;
   if (key === "d") keysPressed.d = true;
+  if (key === "w") keysPressed.w = true;
+  if (key === "s") keysPressed.s = true;
 });
 
 window.addEventListener("keyup", (event) => {
   const key = event.key.toLowerCase();
   if (key === "a") keysPressed.a = false;
   if (key === "d") keysPressed.d = false;
+  if (key === "w") keysPressed.w = false;
+  if (key === "s") keysPressed.s = false;
 });
 
 // Mouse drag and wheel support on canvas
@@ -166,6 +189,7 @@ function showScreen(name) {
 
 function startLevel(level) {
   currentLevel = level;
+  generateRingTargets(currentLevel);
   if (hudLevelLabel) {
     hudLevelLabel.textContent = `Level ${currentLevel}`;
   }
@@ -197,9 +221,11 @@ function update(dt) {
 
   if (currentScreen === "play") {
     const adjustSpeed = 0.65;
-    if (keysPressed.a && !keysPressed.d) {
+    const closing = keysPressed.a || keysPressed.s;
+    const opening = keysPressed.d || keysPressed.w;
+    if (closing && !opening) {
       setApertureOpening(apertureOpening - adjustSpeed * dt);
-    } else if (keysPressed.d && !keysPressed.a) {
+    } else if (opening && !closing) {
       setApertureOpening(apertureOpening + adjustSpeed * dt);
     }
   }
