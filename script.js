@@ -1,6 +1,15 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
+const rootStyles = getComputedStyle(document.documentElement);
+const THEME = {
+  purple: rootStyles.getPropertyValue("--forge-purple").trim() || "#2b143b",
+  lavender: rootStyles.getPropertyValue("--forge-lavender").trim() || "#b39ddb",
+  orange: rootStyles.getPropertyValue("--forge-orange").trim() || "#ff6d1f",
+  cream: rootStyles.getPropertyValue("--forge-cream").trim() || "#f5ebd6",
+  obsidian: rootStyles.getPropertyValue("--forge-obsidian").trim() || "#12091c",
+};
+
 function resizeCanvas() {
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;

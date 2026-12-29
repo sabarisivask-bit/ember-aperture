@@ -1,3 +1,11 @@
+:root {
+  --forge-purple: #2b143b;
+  --forge-lavender: #b39ddb;
+  --forge-orange: #ff6d1f;
+  --forge-cream: #f5ebd6;
+  --forge-obsidian: #12091c;
+}
+
 *,
 *::before,
 *::after {
@@ -11,7 +19,8 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background-color: #0b0d12;
+  background-color: var(--forge-obsidian);
+  color: var(--forge-cream);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -19,5 +28,7 @@ body {
 
 #gameCanvas {
   display: block;
-  background-color: #12151f;
+  background: radial-gradient(circle at 50% 60%, var(--forge-purple) 0%, var(--forge-obsidian) 75%);
+  border: 2px solid var(--forge-lavender);
+  box-shadow: 0 0 28px rgba(255, 109, 31, 0.25), inset 0 0 40px rgba(18, 9, 28, 0.85);
 }
